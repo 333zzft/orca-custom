@@ -7,8 +7,8 @@
 ; #10138/#23225: electron-builder’s APP_ASSOCIATE overwrites the extension’s default without backup,
 ; and APP_UNASSOCIATE never restores it. Register only additive ProgID/OpenWithProgids/SupportedTypes
 ; entries; never write the extension’s default handler. Sync extensions with isOsOpenedDocumentName().
-!define MARKDOWN_PROGID "Orca.Markdown"
-!define TABULAR_PROGID "Orca.Tabular"
+!define MARKDOWN_PROGID "OrcaCustom.Markdown"
+!define TABULAR_PROGID "OrcaCustom.Tabular"
 
 !macro ORCA_REGISTER_DOCUMENT_OPEN_WITH EXT PROGID
   WriteRegNone SHELL_CONTEXT "Software\Classes\${EXT}\OpenWithProgids" "${PROGID}"
@@ -126,8 +126,7 @@
     ${endIf}
     nsExec::Exec 'taskkill /F /IM "${APP_EXECUTABLE_FILENAME}" $2'
     Pop $0
-    nsExec::Exec 'taskkill /F /IM "orca-terminal-daemon.exe" $2'
-    Pop $0
+    ; Orca Custom: no image-name kill of orca-terminal-daemon.exe; it would also stop the official Orca's daemon.
     ; WSL hosts: the detached wsl.exe holders and each host's server keep their distros running. Orca
     ; ends only the holders its profile recorded, each checked by pid, start time and command line.
     ; The last install for this user also stops each recorded host's server in a running distro: the
@@ -183,10 +182,8 @@
     ; Best effort: the exit code never blocks uninstall.
     ; Sync the flag with AGENT_HOOKS_UNINSTALL_FLAG in src/main/startup/uninstall/agent-hooks-uninstall-preflight.ts.
     !insertmacro ORCA_OTHER_INSTALL_STATE $1
-    ${if} $1 == "none"
-      nsExec::Exec '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" --orca-uninstall-remove-agent-hooks'
-      Pop $0
-    ${endIf}
+    ; Orca Custom: never remove agent hook entries here. The registry check only sees Orca Custom
+    ; installs, but ~/.orca/agent-hooks is shared with the official Orca, which would lose its hooks.
     ; The `orca` command's PATH entry (Settings → Command line) would otherwise outlive the app.
     !insertmacro ORCA_REMOVE_USER_PATH_ENTRY "$INSTDIR\resources\bin"
     ; Remove relocated daemon-host mirrors only when no other install remains for this user.
@@ -198,8 +195,8 @@
       ${if} $installMode == "all"
         SetShellVarContext current
       ${endIf}
-      RMDir /r "$LOCALAPPDATA\Orca\daemon-host"
-      RMDir /r "$LOCALAPPDATA\Orca\daemon-host-profiles"
+      RMDir /r "$LOCALAPPDATA\OrcaCustom\daemon-host"
+      RMDir /r "$LOCALAPPDATA\OrcaCustom\daemon-host-profiles"
       ${if} $installMode == "all"
         SetShellVarContext all
       ${endIf}

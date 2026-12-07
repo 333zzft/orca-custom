@@ -51,7 +51,13 @@ fn main() {
         ))
     };
 
-    let electron_path = app_directory.join("Orca.exe");
+    // Orca Custom ships OrcaCustom.exe so it never shares an image name with the official Orca.exe.
+    let custom_electron_path = app_directory.join("OrcaCustom.exe");
+    let electron_path = if custom_electron_path.is_file() {
+        custom_electron_path
+    } else {
+        app_directory.join("Orca.exe")
+    };
     if !electron_path.is_file() {
         fail(&format!(
             "Unable to locate Orca.exe next to \"{}\"",
