@@ -1,4 +1,5 @@
 import type { App } from 'electron'
+import { isCustomBuild } from '../../../shared/custom-build/custom-build-identity'
 
 /**
  * Registers `orca://` with Windows, which NSIS installs leave unregistered; macOS reads it from
@@ -9,7 +10,13 @@ export function registerOrcaProtocolClient(
   app: Pick<App, 'isPackaged' | 'isDefaultProtocolClient' | 'setAsDefaultProtocolClient'>,
   options: { platform: NodeJS.Platform; desktopLaunch: boolean }
 ): boolean {
-  if (options.platform !== 'win32' || !app.isPackaged || !options.desktopLaunch) {
+  // Orca Custom never claims `orca://`; the official install owns it.
+  if (
+    options.platform !== 'win32' ||
+    !app.isPackaged ||
+    !options.desktopLaunch ||
+    isCustomBuild()
+  ) {
     return false
   }
   if (app.isDefaultProtocolClient('orca')) {

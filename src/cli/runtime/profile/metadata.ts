@@ -6,6 +6,10 @@ import {
   getRuntimeMetadataPath,
   type RuntimeMetadata
 } from '../../../shared/remote-runtime/bootstrap/runtime-bootstrap'
+import {
+  CUSTOM_USER_DATA_DIR_NAME,
+  isCustomBuild
+} from '../../../shared/custom-build/custom-build-identity'
 import { runtimeAccessDeniedError } from '../connection/runtime-access-denied'
 import { RuntimeClientError } from '../connection/types'
 
@@ -95,7 +99,7 @@ export function getPlatformUserDataPath(
         'APPDATA is not set, so the Orca runtime metadata path cannot be resolved.'
       )
     }
-    return join(appData, 'orca')
+    return join(appData, isCustomBuild() ? CUSTOM_USER_DATA_DIR_NAME : 'orca')
   }
   // Match Electron’s packaged userData path.
   return join(process.env.XDG_CONFIG_HOME || join(homeDir, '.config'), 'orca')
