@@ -1,5 +1,6 @@
 import { app } from 'electron'
 import type { BrowserWindow } from 'electron'
+import { isCustomBuild } from '../../../shared/custom-build/custom-build-identity'
 import type { ReleaseBuild, ReleaseChannel } from '../../../shared/updater/release-channel'
 import type { AutomaticUpdateMode } from '../../../shared/updater/automatic-update-mode'
 import type { ReleaseBuildListOptions } from '../releases/updater-release-build-cache'
@@ -193,7 +194,8 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
       })
     }
 
-    if (!app.isPackaged) {
+    // Orca Custom has no update feed of its own; the official feed would replace it with stock Orca.
+    if (!app.isPackaged || isCustomBuild()) {
       return
     }
 

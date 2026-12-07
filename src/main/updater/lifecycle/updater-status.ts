@@ -1,4 +1,5 @@
 import { app } from 'electron'
+import { isCustomBuild } from '../../../shared/custom-build/custom-build-identity'
 import { loadElectronAutoUpdater, type ElectronAutoUpdater } from '../electron-updater-loader'
 import { statusesEqual } from '../releases/updater-fallback'
 import type { UpdateCheckOptions, UpdateStatus } from '../../../shared/updater/update-status-types'
@@ -30,7 +31,7 @@ export abstract class UpdaterStatus extends BaseUpdaterState {
   }
 
   protected areBackgroundUpdateChecksEnabled(): boolean {
-    return this.getEffectiveAutomaticUpdateMode() !== 'off'
+    return !isCustomBuild() && this.getEffectiveAutomaticUpdateMode() !== 'off'
   }
 
   protected isAutomaticDownloadAndInstallEnabled(): boolean {
