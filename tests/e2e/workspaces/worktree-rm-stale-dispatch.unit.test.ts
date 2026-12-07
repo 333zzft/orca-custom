@@ -9,6 +9,7 @@ import { dispatch } from '../../../src/cli/dispatch/dispatch'
 import { RuntimeClient } from '../../../src/cli/runtime/client'
 import { RuntimeClientError } from '../../../src/cli/runtime/connection/types'
 import { removeTree } from '../../../src/shared/file-write/windows-transient-lock-removal'
+import { parseWorktreeList } from '../../../src/shared/git/worktrees/git-worktree-porcelain-parser'
 import { hostWorktreeTarget } from '../../../src/shared/worktree/host-qualified-identity'
 import { composeWorktreeId } from '../../../src/shared/worktree/id'
 import { UNSTOPPED_PTY_REMOVAL_PREFIX } from '../../../src/shared/worktree/removal/removal'
@@ -90,10 +91,17 @@ async function setupFixture() {
   const addWorktree = (name: string, parentDir = testState.dir) => {
     const path = join(parentDir, name)
     git('worktree', 'add', '-qb', name, path)
-    const id = composeWorktreeId(repo.id, path)
+    const branch = `refs/heads/${name}`
+    // The runtime looks up metadata using the path spelling from Git's worktree catalog.
+    const listed = parseWorktreeList(git('worktree', 'list', '--porcelain', '-z'), {
+      nulDelimited: true
+    }).find((worktree) => worktree.branch === branch)
+    if (!listed) {
+      throw new Error(`Git did not list the fixture worktree for ${branch}`)
+    }
+    const id = composeWorktreeId(repo.id, listed.path)
     store.setWorktreeMeta(hostWorktreeTarget({ id, hostId: 'local' }), { instanceId: name })
-    const head = git('-C', path, 'rev-parse', 'HEAD')
-    return { id, path, branch: `refs/heads/${name}`, head }
+    return { id, path, branch, head: listed.head }
   }
 
   const runRm = async (selector: string, force = false) => {
